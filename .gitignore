@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# ข้อมูลดิบ — ไม่ commit ขึ้น git (ใหญ่ + ไม่ใช่โค้ด)
+data/*
+!data/.gitkeep
+
+# MLflow (เฟส 2)
+mlruns/
+mlartifacts/
+
+# โมเดลที่เทรนแล้ว
+*.joblib
+*.pkl
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db

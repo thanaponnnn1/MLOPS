@@ -1,0 +1,14 @@
+# เฟส 1 — ข้อมูลและโมเดล
+pandas
+scikit-learn
+joblib
+jupyter
+
+# เฟส 2 — experiment tracking
+# mlflow
+
+# เฟส 3 — serving
+# fastapi
+# uvicorn
+# pytest
+# httpx
