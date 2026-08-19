@@ -8,7 +8,7 @@ jupyter
 mlflow
 
 # เฟส 3 — serving
-# fastapi
-# uvicorn
-# pytest
-# httpx
+fastapi
+uvicorn[standard]
+pytest
+httpx
