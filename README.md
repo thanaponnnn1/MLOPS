@@ -1,7 +1,6 @@
 # Churn Prediction — End-to-End MLOps
 
-<!-- หลัง push ขึ้น GitHub แล้ว แก้ OWNER/REPO ให้ตรง badge จะขึ้นเขียวเอง -->
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/thanaponnnn1/MLOPS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanaponnnn1/MLOPS/actions/workflows/ci.yml)
 
 โปรเจกต์ฝึก MLOps ครบวงจร: เทรนโมเดลทำนาย customer churn → track ด้วย MLflow →
 serve เป็น API ด้วย FastAPI → ห่อด้วย Docker → CI ด้วย GitHub Actions → monitor drift
