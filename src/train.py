@@ -1,15 +1,21 @@
-"""เทรนโมเดลทำนาย customer churn
+"""เทรนโมเดลทำนาย customer churn พร้อม log ทุกอย่างเข้า MLflow
 
 วิธีใช้:
-    python src/train.py                # เทรน logistic regression (baseline)
-    python src/train.py --model rf     # random forest
-    python src/train.py --model gb     # gradient boosting
+    python src/train.py                          # logistic regression (baseline)
+    python src/train.py --model rf               # random forest
+    python src/train.py --model gb               # gradient boosting
+    python src/train.py --balanced               # ใส่ class_weight="balanced" (logreg/rf)
+    python src/train.py --register               # ลงทะเบียนโมเดลเข้า registry ด้วย
+
+ดูผลการทดลอง: mlflow ui --backend-store-uri sqlite:///mlflow.db
 """
 
 import argparse
 from pathlib import Path
 
 import joblib
+import mlflow
+import mlflow.sklearn
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
@@ -28,6 +34,11 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 DATA_PATH = Path("data/Telco-Customer-Churn.csv")
 MODEL_PATH = Path("model.joblib")
 
+# ใช้ SQLite เพราะ Model Registry ต้องการ backend ที่เป็น database (file store ไม่รองรับ)
+TRACKING_URI = "sqlite:///mlflow.db"
+EXPERIMENT_NAME = "churn-prediction"
+REGISTERED_MODEL_NAME = "churn-classifier"
+
 NUMERIC_FEATURES = ["tenure", "MonthlyCharges", "TotalCharges"]
 # SeniorCitizen เป็น 0/1 อยู่แล้ว เลยจัดเป็น categorical ไม่ต้อง scale
 CATEGORICAL_FEATURES = [
@@ -37,11 +48,19 @@ CATEGORICAL_FEATURES = [
     "Contract", "PaperlessBilling", "PaymentMethod",
 ]
 
-MODELS = {
-    "logreg": LogisticRegression(max_iter=1000),
-    "rf": RandomForestClassifier(n_estimators=200, random_state=42),
-    "gb": GradientBoostingClassifier(random_state=42),
-}
+
+def make_model(name: str, balanced: bool):
+    class_weight = "balanced" if balanced else None
+    if name == "logreg":
+        return LogisticRegression(max_iter=1000, class_weight=class_weight)
+    if name == "rf":
+        return RandomForestClassifier(
+            n_estimators=200, random_state=42, class_weight=class_weight
+        )
+    if name == "gb":
+        # GradientBoosting ไม่มี class_weight
+        return GradientBoostingClassifier(random_state=42)
+    raise ValueError(name)
 
 
 def load_data(path: Path = DATA_PATH) -> pd.DataFrame:
@@ -52,7 +71,7 @@ def load_data(path: Path = DATA_PATH) -> pd.DataFrame:
     return df
 
 
-def build_pipeline(model_name: str) -> Pipeline:
+def build_pipeline(model) -> Pipeline:
     preprocessor = ColumnTransformer(
         [
             ("num", StandardScaler(), NUMERIC_FEATURES),
@@ -62,15 +81,17 @@ def build_pipeline(model_name: str) -> Pipeline:
     return Pipeline(
         [
             ("preprocess", preprocessor),
-            ("model", MODELS[model_name]),
+            ("model", model),
         ]
     )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", choices=MODELS, default="logreg")
+    parser.add_argument("--model", choices=["logreg", "rf", "gb"], default="logreg")
+    parser.add_argument("--balanced", action="store_true")
     parser.add_argument("--test-size", type=float, default=0.2)
+    parser.add_argument("--register", action="store_true")
     args = parser.parse_args()
 
     df = load_data()
@@ -82,23 +103,45 @@ def main() -> None:
         X, y, test_size=args.test_size, stratify=y, random_state=42
     )
 
-    pipeline = build_pipeline(args.model)
-    pipeline.fit(X_train, y_train)
+    mlflow.set_tracking_uri(TRACKING_URI)
+    mlflow.set_experiment(EXPERIMENT_NAME)
 
-    y_pred = pipeline.predict(X_test)
-    y_proba = pipeline.predict_proba(X_test)[:, 1]
+    run_name = args.model + ("-balanced" if args.balanced else "")
+    with mlflow.start_run(run_name=run_name):
+        mlflow.log_params(
+            {
+                "model": args.model,
+                "balanced": args.balanced,
+                "test_size": args.test_size,
+                "n_train_rows": len(X_train),
+            }
+        )
 
-    metrics = {
-        "accuracy": accuracy_score(y_test, y_pred),
-        "precision": precision_score(y_test, y_pred),
-        "recall": recall_score(y_test, y_pred),
-        "f1": f1_score(y_test, y_pred),
-        "roc_auc": roc_auc_score(y_test, y_proba),
-    }
+        pipeline = build_pipeline(make_model(args.model, args.balanced))
+        pipeline.fit(X_train, y_train)
 
-    print(f"model: {args.model}")
-    for name, value in metrics.items():
-        print(f"  {name:10s} {value:.4f}")
+        y_pred = pipeline.predict(X_test)
+        y_proba = pipeline.predict_proba(X_test)[:, 1]
+
+        metrics = {
+            "accuracy": accuracy_score(y_test, y_pred),
+            "precision": precision_score(y_test, y_pred),
+            "recall": recall_score(y_test, y_pred),
+            "f1": f1_score(y_test, y_pred),
+            "roc_auc": roc_auc_score(y_test, y_proba),
+        }
+        mlflow.log_metrics(metrics)
+
+        mlflow.sklearn.log_model(
+            pipeline,
+            name="model",
+            input_example=X_train.head(5),
+            registered_model_name=REGISTERED_MODEL_NAME if args.register else None,
+        )
+
+        print(f"run: {run_name}")
+        for name, value in metrics.items():
+            print(f"  {name:10s} {value:.4f}")
 
     joblib.dump(pipeline, MODEL_PATH)
     print(f"saved -> {MODEL_PATH}")

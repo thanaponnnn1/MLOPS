@@ -5,7 +5,7 @@ joblib
 jupyter
 
 # เฟส 2 — experiment tracking
-# mlflow
+mlflow
 
 # เฟส 3 — serving
 # fastapi

@@ -51,7 +51,7 @@ MLOPS/
       ดู precision/recall/F1 ไม่ใช่แค่ accuracy)
 - [ ] จบเฟส: `python src/train.py` แล้วได้ไฟล์โมเดล (`model.joblib`) กับตัวเลข metric
 
-## เฟส 2 — Experiment Tracking ด้วย MLflow (1-2 วัน)
+## ✅ เฟส 2 — Experiment Tracking ด้วย MLflow (1-2 วัน)
 
 ทักษะ: MLflow tracking + model registry — หัวใจของ MLOps ฝั่งเทรน
 
