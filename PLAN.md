@@ -75,7 +75,7 @@ MLOPS/
       ด้วยข้อมูลปกติ และข้อมูลผิด format (ต้องได้ 422 ไม่ใช่ 500)
 - [ ] จบเฟส: `uvicorn src.app:app` แล้วยิง request จาก `/docs` (Swagger UI) ได้ผลลัพธ์
 
-## เฟส 4 — Containerize ด้วย Docker (1-2 วัน)
+## ✅ เฟส 4 — Containerize ด้วย Docker (1-2 วัน)
 
 ทักษะ: Dockerfile, image ที่ reproducible
 

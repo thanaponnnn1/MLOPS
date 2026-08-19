@@ -1,0 +1,11 @@
+venv/
+data/
+notebooks/
+tests/
+mlruns/
+mlartifacts/
+mlflow.db
+.git/
+.pytest_cache/
+__pycache__/
+*.md

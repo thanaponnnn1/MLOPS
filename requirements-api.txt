@@ -1,0 +1,8 @@
+# dependencies เฉพาะตอน serve — ไม่เอา jupyter/mlflow เข้า image ให้หนักเปล่า
+# pin เวอร์ชันให้ตรงกับตอนเทรน เพราะ model.joblib คือ pickle ที่ผูกกับเวอร์ชัน library
+fastapi
+uvicorn[standard]
+scikit-learn==1.9.0
+pandas==3.0.5
+numpy==2.5.2
+joblib==1.5.3
