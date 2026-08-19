@@ -12,3 +12,6 @@ fastapi
 uvicorn[standard]
 pytest
 httpx
+
+# เฟส 6 — monitoring
+evidently

@@ -17,6 +17,10 @@ mlflow.db
 *.joblib
 *.pkl
 
+# monitoring (เฟส 6)
+predictions.csv
+drift_report*.html
+
 # Jupyter
 .ipynb_checkpoints/
 

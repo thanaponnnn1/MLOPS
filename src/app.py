@@ -9,8 +9,10 @@
     MODEL_URI=model.joblib uvicorn src.app:app
 """
 
+import csv
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 import joblib
 import pandas as pd
@@ -18,6 +20,8 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
 MODEL_URI = os.getenv("MODEL_URI", "models:/churn-classifier/1")
+# ทุก prediction ถูก log ไว้ — ข้อมูลนี้คือวัตถุดิบของ drift monitoring
+PREDICTION_LOG = os.getenv("PREDICTION_LOG", "predictions.csv")
 
 
 def load_model():
@@ -73,8 +77,24 @@ def health():
     return {"status": "ok", "model_uri": MODEL_URI}
 
 
+def log_prediction(features: dict, proba: float) -> None:
+    row = {
+        **features,
+        "churn_probability": proba,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    file_exists = os.path.exists(PREDICTION_LOG)
+    with open(PREDICTION_LOG, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(row.keys()))
+        if not file_exists:
+            writer.writeheader()
+        writer.writerow(row)
+
+
 @app.post("/predict", response_model=Prediction)
 def predict(customer: Customer) -> Prediction:
-    X = pd.DataFrame([customer.model_dump()])
+    features = customer.model_dump()
+    X = pd.DataFrame([features])
     proba = float(app.state.model.predict_proba(X)[0, 1])
+    log_prediction(features, proba)
     return Prediction(churn_probability=proba, will_churn=proba >= 0.5)
