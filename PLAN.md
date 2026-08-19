@@ -85,7 +85,7 @@ MLOPS/
 - [ ] ยิง request จากนอก container ได้เหมือนเฟส 3
 - [ ] จบเฟส: คนอื่นรันโปรเจกต์เราได้ด้วยคำสั่ง docker คำสั่งเดียว โดยไม่ต้องลง Python
 
-## เฟส 5 — CI ด้วย GitHub Actions (1 วัน)
+## ✅ เฟส 5 — CI ด้วย GitHub Actions (1 วัน)
 
 ทักษะ: automation — ทุก push ต้องผ่านเทสต์อัตโนมัติ
 
