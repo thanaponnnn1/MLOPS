@@ -1,0 +1,38 @@
+# รันอัตโนมัติทุกครั้งที่ push หรือเปิด PR
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # data/ กับ model.joblib ไม่อยู่ใน git — CI ต้องหาข้อมูลและเทรนเองทุกรอบ
+      # ข้อดีแฝง: เท่ากับทดสอบว่า pipeline เทรนของเรารันจากศูนย์ได้จริง
+      - name: Download dataset
+        run: |
+          mkdir -p data
+          curl -sSL -o data/Telco-Customer-Churn.csv \
+            https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
+
+      - name: Train model
+        run: python src/train.py --balanced
+
+      - name: Run tests
+        run: python -m pytest tests/ -v
+
+      - name: Build Docker image
+        run: docker build -t churn-api .
